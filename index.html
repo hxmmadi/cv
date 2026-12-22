@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nh7Mj/jIMvQfuLlDHLLKZDrCQhqmt46YvMEOFn9gw0U='; style-src 'sha256-wf7vfAs9OIalytf8H7wevJYT8WO532m3l5Zrm++5744=' 'sha256-zM0nd3dm1n+LADJUr4hwDcM1zZ0ZgKuAcFILQf7WR2c='; img-src 'self'; media-src 'self'; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7NETHrZ0PLg2/AvjHb82hXo/3tFOdFY38sOZIn08B6A='; style-src 'sha256-wf7vfAs9OIalytf8H7wevJYT8WO532m3l5Zrm++5744=' 'sha256-zM0nd3dm1n+LADJUr4hwDcM1zZ0ZgKuAcFILQf7WR2c='; img-src 'self'; media-src 'self'; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Shaheen Al-Hammadi, Power Systems &amp; Offensive Security</title>
@@ -314,12 +314,10 @@ html:has(dialog[open]){overflow:hidden}
       </p>
     </div>
 
-    <!-- Video slot. Add media/hero.webm and/or media/hero.mp4, plus media/hero-poster.jpg.
-         It stays hidden until at least one of them loads. -->
+    <!-- Video slot: hf.mp4 sits next to this file. hf-poster.jpg is optional; without it the video's opening frame shows. -->
     <figure class="reel" id="reel" hidden>
-      <video id="reelVideo" muted loop playsinline preload="metadata" poster="media/hero-poster.jpg" width="1280" height="720" aria-label="Intro video">
-        <source src="media/hero.webm" type="video/webm">
-        <source src="media/hero.mp4" type="video/mp4">
+      <video id="reelVideo" muted loop playsinline preload="metadata" data-poster="hf-poster.jpg" width="1280" height="720" aria-label="Intro video">
+        <source src="hf.mp4" type="video/mp4">
       </video>
       <button type="button" class="btn small" id="reelToggle" hidden>Play video</button>
     </figure>
@@ -738,8 +736,15 @@ html:has(dialog[open]){overflow:hidden}
   const showReel = () => { reel.hidden = false; };
 
   const posterProbe = new Image();
-  posterProbe.addEventListener('load', showReel);
-  posterProbe.src = video.getAttribute('poster');
+  /* set the poster only if the file exists: a missing one leaves a blank box */
+  posterProbe.addEventListener('load', () => { video.poster = posterProbe.src; showReel(); });
+  /* no poster: seek slightly in, so phones draw a frame before Play is pressed */
+  posterProbe.addEventListener('error', () => {
+    const drawFrame = () => { if (video.paused && !video.currentTime) video.currentTime = 0.1; };
+    if (video.readyState) drawFrame();
+    else video.addEventListener('loadedmetadata', drawFrame, { once: true });
+  });
+  posterProbe.src = video.dataset.poster;
 
   video.addEventListener('loadedmetadata', () => { showReel(); toggle.hidden = false; });
   video.addEventListener('play', () => { toggle.textContent = 'Pause video'; });
